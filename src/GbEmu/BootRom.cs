@@ -7,5 +7,5 @@ class BootRom
         this.rom = rom;
     }
 
-    public byte read(ushort addr) => rom[addr];
+    public byte Read(ushort addr) => rom[addr];
 }
