@@ -5,63 +5,87 @@ partial class Cpu
         Reg, Imm, Indirect, Direct
     }
 
-    enum Operand8
+    enum OperandSize
     {
-        A, B, C, D, E, F, H, L,
-        Imm,
-        IndirectSP,
-        IndirectPC,
-        IndirectAF,
+        Bit8, Bit16
+    }
+
+    enum Operand
+    {
+        A, B, C, D, E, H, L,
+        Imm8,
         IndirectBC,
         IndirectDE,
         IndirectHL,
-        Direct
+        IndirectCFF,
+        IndirectHLD,
+        IndirectHLI,
+        Direct8D,
+        Direct8DFF,
+
+        AF, BC, DE, HL, SP,
+        Imm16,
+        Direct16
     }
 
-    static OperandKind GetOperandKind(Operand8 opr) => opr switch
+    static OperandSize GetOperandSize(Operand opr) => opr switch
     {
-        Operand8.Imm
-            => OperandKind.Imm,
-        Operand8.Direct
-            => OperandKind.Direct,
-        Operand8.IndirectSP or
-        Operand8.IndirectPC or
-        Operand8.IndirectAF or
-        Operand8.IndirectBC or
-        Operand8.IndirectDE or
-        Operand8.IndirectHL
-            => OperandKind.Indirect,
-        Operand8.A or
-        Operand8.B or
-        Operand8.C or
-        Operand8.D or
-        Operand8.E or
-        Operand8.F or
-        Operand8.H or
-        Operand8.L
-            => OperandKind.Reg,
+        Operand.A or
+        Operand.B or
+        Operand.C or
+        Operand.D or
+        Operand.E or
+        Operand.H or
+        Operand.L or
+        Operand.Imm8 or
+        Operand.IndirectBC or
+        Operand.IndirectDE or
+        Operand.IndirectHL or
+        Operand.IndirectCFF or
+        Operand.IndirectHLD or
+        Operand.IndirectHLI or
+        Operand.Direct8D or
+        Operand.Direct8DFF
+            => OperandSize.Bit8,
+        Operand.AF or
+        Operand.BC or
+        Operand.DE or
+        Operand.HL or
+        Operand.SP or
+        Operand.Imm16 or
+        Operand.Direct16
+            => OperandSize.Bit16,
         _ => throw new ArgumentOutOfRangeException(nameof(opr))
     };
 
-    enum Operand16
+    static OperandKind GetOperandKind(Operand opr) => opr switch
     {
-        SP, PC, AF, BC, DE, HL,
-        Imm,
-        Direct
-    }
-
-    static OperandKind GetOperandKind(Operand16 opr) => opr switch
-    {
-        Operand16.Imm
+        Operand.Imm8 or
+        Operand.Imm16
             => OperandKind.Imm,
-        Operand16.Direct
+        Operand.Direct8D or
+        Operand.Direct8DFF or
+        Operand.Direct16
             => OperandKind.Direct,
-        Operand16.SP or
-        Operand16.PC or
-        Operand16.AF or
-        Operand16.BC or
-        Operand16.DE or
-        Operand16.HL
+        Operand.IndirectBC or
+        Operand.IndirectDE or
+        Operand.IndirectHL or
+        Operand.IndirectCFF or
+        Operand.IndirectHLD or
+        Operand.IndirectHLI
+            => OperandKind.Indirect,
+        Operand.A or
+        Operand.B or
+        Operand.C or
+        Operand.D or
+        Operand.E or
+        Operand.H or
+        Operand.L or
+        Operand.AF or
+        Operand.BC or
+        Operand.DE or
+        Operand.HL or
+        Operand.SP
             => OperandKind.Reg,
         _ => throw new ArgumentOutOfRangeException(nameof(opr))
     };
