@@ -1,4 +1,4 @@
-class Cpu
+partial class Cpu
 {
     readonly Peripherals bus;
     Registers regs = new();
@@ -29,6 +29,4 @@ class Cpu
             _ => throw new NotImplementedException($"Not implemented: {ctx.Opcode}"),
         };
     }
-
-    bool Nop() => true;
 }
