@@ -18,15 +18,5 @@ partial class Cpu
     void Fetch()
     {
         ctx.Opcode = bus.Read(regs.PC++);
-        ctx.Cb = false;
-    }
-
-    bool DecodeAndExecute()
-    {
-        return ctx.Opcode switch
-        {
-            0x00 => Nop(),
-            _ => throw new NotImplementedException($"Not implemented: {ctx.Opcode}"),
-        };
     }
 }
