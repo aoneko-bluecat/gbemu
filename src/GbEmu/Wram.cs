@@ -1,4 +1,3 @@
-
 class Wram
 {
     byte[] ram = new byte[0x2000];

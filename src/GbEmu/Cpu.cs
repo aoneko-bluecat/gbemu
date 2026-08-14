@@ -1,8 +1,8 @@
 partial class Cpu
 {
     readonly Peripherals bus;
-    Registers regs = new();
-    CpuCtx ctx = new();
+    readonly Registers regs = new();
+    readonly CpuCtx ctx = new();
 
     public Cpu(Peripherals bus)
     {
