@@ -1,5 +1,41 @@
 partial class Cpu
 {
+    void WriteReg8(Operand dst, byte value)
+    {
+        if (GetOperandSize(dst) != OperandSize.Bit8 |
+                GetOperandKind(dst) != OperandKind.Reg)
+            throw new ArgumentOutOfRangeException(nameof(dst));
+
+        switch (dst)
+        {
+            case Operand.A: regs.A = value; break;
+            case Operand.B: regs.B = value; break;
+            case Operand.C: regs.C = value; break;
+            case Operand.D: regs.D = value; break;
+            case Operand.E: regs.E = value; break;
+            case Operand.H: regs.H = value; break;
+            case Operand.L: regs.L = value; break;
+            default: throw new InvalidOperationException();
+        }
+    }
+
+    void WriteReg16(Operand dst, ushort value)
+    {
+        if (GetOperandSize(dst) != OperandSize.Bit16 |
+                GetOperandKind(dst) != OperandKind.Reg)
+            throw new ArgumentOutOfRangeException(nameof(dst));
+
+        switch (dst)
+        {
+            case Operand.AF: regs.AF = value; break;
+            case Operand.BC: regs.BC = value; break;
+            case Operand.DE: regs.DE = value; break;
+            case Operand.HL: regs.HL = value; break;
+            case Operand.SP: regs.SP = value; break;
+            default: throw new InvalidOperationException();
+        }
+    }
+
     bool TryWrite8(Operand dst, byte value)
     {
         var operandKind = GetOperandKind(dst);
@@ -33,24 +69,6 @@ partial class Cpu
             ctx.OperandStep++;
         return result;
 
-        void WriteReg8(Operand dst, byte value)
-        {
-            if (GetOperandSize(dst) != OperandSize.Bit8 |
-                    GetOperandKind(dst) != OperandKind.Reg)
-                throw new ArgumentOutOfRangeException(nameof(dst));
-
-            switch (dst)
-            {
-                case Operand.A: regs.A = value; break;
-                case Operand.B: regs.B = value; break;
-                case Operand.C: regs.C = value; break;
-                case Operand.D: regs.D = value; break;
-                case Operand.E: regs.E = value; break;
-                case Operand.H: regs.H = value; break;
-                case Operand.L: regs.L = value; break;
-                default: throw new InvalidOperationException();
-            }
-        }
 
         bool TryWriteIndirect(Operand dst, byte value)
         {
@@ -151,22 +169,6 @@ partial class Cpu
             ctx.OperandStep++;
         return result;
 
-        void WriteReg16(Operand dst, ushort value)
-        {
-            if (GetOperandSize(dst) != OperandSize.Bit16 |
-                    GetOperandKind(dst) != OperandKind.Reg)
-                throw new ArgumentOutOfRangeException(nameof(dst));
-
-            switch (dst)
-            {
-                case Operand.AF: regs.AF = value; break;
-                case Operand.BC: regs.BC = value; break;
-                case Operand.DE: regs.DE = value; break;
-                case Operand.HL: regs.HL = value; break;
-                case Operand.SP: regs.SP = value; break;
-                default: throw new InvalidOperationException();
-            }
-        }
 
         bool TryWriteDirect16(Operand src, ushort value)
         {

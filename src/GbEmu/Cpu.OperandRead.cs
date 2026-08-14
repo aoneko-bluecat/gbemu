@@ -1,5 +1,41 @@
 partial class Cpu
 {
+    byte ReadReg8(Operand src)
+    {
+        if (GetOperandSize(src) != OperandSize.Bit8 |
+                GetOperandKind(src) != OperandKind.Reg)
+            throw new ArgumentOutOfRangeException(nameof(src));
+
+        return src switch
+        {
+            Operand.A => regs.A,
+            Operand.B => regs.B,
+            Operand.C => regs.C,
+            Operand.D => regs.D,
+            Operand.E => regs.E,
+            Operand.H => regs.H,
+            Operand.L => regs.L,
+            _ => throw new InvalidOperationException(),
+        };
+    }
+
+    ushort ReadReg16(Operand src)
+    {
+        if (GetOperandSize(src) != OperandSize.Bit16 |
+                GetOperandKind(src) != OperandKind.Reg)
+            throw new ArgumentOutOfRangeException(nameof(src));
+
+        return src switch
+        {
+            Operand.AF => regs.AF,
+            Operand.BC => regs.BC,
+            Operand.DE => regs.DE,
+            Operand.HL => regs.HL,
+            Operand.SP => regs.SP,
+            _ => throw new InvalidOperationException(),
+        };
+    }
+
     bool TryRead8(Operand src, out byte value)
     {
         var operandKind = GetOperandKind(src);
@@ -34,24 +70,6 @@ partial class Cpu
             ctx.OperandStep++;
         return result;
 
-        byte ReadReg8(Operand src)
-        {
-            if (GetOperandSize(src) != OperandSize.Bit8 |
-                    GetOperandKind(src) != OperandKind.Reg)
-                throw new ArgumentOutOfRangeException(nameof(src));
-
-            return src switch
-            {
-                Operand.A => regs.A,
-                Operand.B => regs.B,
-                Operand.C => regs.C,
-                Operand.D => regs.D,
-                Operand.E => regs.E,
-                Operand.H => regs.H,
-                Operand.L => regs.L,
-                _ => throw new InvalidOperationException(),
-            };
-        }
 
         bool TryReadImm8(out byte value)
         {
@@ -178,22 +196,6 @@ partial class Cpu
             ctx.OperandStep++;
         return result;
 
-        ushort ReadReg16(Operand src)
-        {
-            if (GetOperandSize(src) != OperandSize.Bit16 |
-                    GetOperandKind(src) != OperandKind.Reg)
-                throw new ArgumentOutOfRangeException(nameof(src));
-
-            return src switch
-            {
-                Operand.AF => regs.AF,
-                Operand.BC => regs.BC,
-                Operand.DE => regs.DE,
-                Operand.HL => regs.HL,
-                Operand.SP => regs.SP,
-                _ => throw new InvalidOperationException(),
-            };
-        }
 
         bool TryReadImm16(out ushort value)
         {
@@ -249,5 +251,4 @@ partial class Cpu
             throw new InvalidOperationException();
         }
     }
-
 }

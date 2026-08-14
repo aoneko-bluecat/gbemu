@@ -89,4 +89,18 @@ partial class Cpu
             => OperandKind.Reg,
         _ => throw new ArgumentOutOfRangeException(nameof(opr))
     };
+
+    enum Cond
+    {
+        NZ, Z, NC, C
+    }
+
+    bool Is(Cond cond) => cond switch
+    {
+        Cond.NZ => !regs.ZF,
+        Cond.Z => regs.ZF,
+        Cond.NC => !regs.CF,
+        Cond.C => regs.CF,
+        _ => throw new ArgumentOutOfRangeException(nameof(cond)),
+    };
 }
