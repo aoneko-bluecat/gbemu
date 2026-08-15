@@ -3,9 +3,11 @@ partial class Ppu
     readonly Vram vram = new();
     readonly Oam oam = new();
 
-    const int LcdWidth = 160;
-    const int LcdHeight = 144;
-    readonly Byte[,] Buffer = new Byte[LcdWidth, LcdHeight];
+    public const int LcdWidth = 160;
+    public const int LcdHeight = 144;
+
+    readonly Byte[] buffer = new Byte[LcdWidth * LcdHeight];
+    public ReadOnlySpan<Byte> PixelBuffer => buffer;
 
     public bool EmulateCycle()
     {
@@ -82,14 +84,7 @@ partial class Ppu
             var x = Scx + i;
             var tileIdx = GetTileIdx(BgTileMap, y >> 3, x >> 3);
             var pixel = GetPixel(tileIdx, y & 0x7, x & 0x7);
-            Buffer[Ly, i] = ((Bgp >> (pixel << 1)) & 0x3) switch
-            {
-                0b00 => 0xff,
-                0b01 => 0xaa,
-                0b10 => 0x55,
-                0x11 => 0x00,
-                _ => throw new InvalidOperationException(),
-            };
+            buffer[Ly * LcdWidth + i] = (byte)((Bgp >> (pixel << 1)) & 0b11);
         }
     }
 }
