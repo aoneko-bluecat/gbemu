@@ -3,62 +3,93 @@ partial class Ppu
     readonly Vram vram = new();
     readonly Oam oam = new();
 
-    Mode mode = Mode.OamScan;
-    enum Mode
+    const int LcdWidth = 160;
+    const int LcdHeight = 144;
+    readonly Byte[,] Buffer = new Byte[LcdWidth, LcdHeight];
+
+    public bool EmulateCycle()
     {
-        HBlank = 0x0,
-        VBlank = 0x1,
-        OamScan = 0x2,
-        Drawing = 0x3,
+        if (!PpuEnable) return false;
+        if (--remainingCycles > 0) return false;
+
+        switch (mode)
+        {
+            case Mode.HBlank:
+                if (++Ly < 144)
+                    SetMode(Mode.OamScan);
+                else
+                    SetMode(Mode.VBlank);
+                return false;
+            case Mode.VBlank:
+                if (++Ly < 153)
+                {
+                    SetMode(Mode.VBlank);
+                    return false;
+                }
+                else
+                {
+                    SetMode(Mode.OamScan);
+                    return true;
+                }
+            case Mode.OamScan:
+                SetMode(Mode.Drawing);
+                return false;
+            case Mode.Drawing:
+                RenderBg();
+                SetMode(Mode.HBlank);
+                return false;
+        }
+        throw new InvalidOperationException();
+
+        void SetMode(Mode mode)
+        {
+            this.mode = mode;
+            remainingCycles = mode switch
+            {
+                Mode.HBlank => 51,
+                Mode.VBlank => 114,
+                Mode.OamScan => 20,
+                Mode.Drawing => 43,
+                _ => throw new ArgumentOutOfRangeException(nameof(mode)),
+            };
+        }
     }
 
-    public byte Lcdc { get; set; }
-    const byte PpuEnable = 1 << 7;
-    const byte WindowTileMap = 1 << 6;
-    const byte WindowEnable = 1 << 5;
-    const byte TileDataAddressingMode = 1 << 4;
-    const byte BgTileMap = 1 << 3;
-    const byte SpriteSize = 1 << 2;
-    const byte SpriteEnable = 1 << 1;
-    const byte BgWindowEnable = 1 << 0;
-
-    byte _stat;
-    public byte Stat
+    byte GetPixel(int tileIdx, int row, int col)
     {
-        get => (byte)(0x80 | _stat | (int)mode);
-        set => _stat = (byte)((0xf8 & value) | (LycEqLy & _stat));
+        var addr = (ushort)((tileIdx << 4) | (row << 1));
+        var rowLo = vram.Read(addr++);
+        var rowHi = vram.Read(addr);
+        var lo = (byte)((rowLo >> (7 - col)) & 0b1);
+        var hi = (byte)((rowHi >> (7 - col)) & 0b1);
+        return (byte)((hi << 1) | lo);
     }
-    const byte LycEqLyInt = 1 << 6;
-    const byte OamScanInt = 1 << 5;
-    const byte VBlankInt = 1 << 4;
-    const byte HBlankInt = 1 << 3;
-    const byte LycEqLy = 1 << 2;
 
-    public byte Scy { get; set; }
-    public byte Scx { get; set; }
-
-    public byte Ly { get; private set; }
-
-    public byte Lyc { get; set; }
-
-    public byte Bgp { get; set; }
-    public byte Obp0 { get; set; }
-    public byte Obp1 { get; set; }
-
-    public byte Wy { get; set; }
-    public byte Wx { get; set; }
-
-    public byte ReadVram(ushort addr) =>
-        mode == Mode.Drawing ? (byte)0xff : vram.Read(addr);
-    public byte ReadOam(ushort addr) =>
-        mode == Mode.OamScan || mode == Mode.Drawing ? (byte)0xff : vram.Read(addr);
-
-    public void WriteVram(ushort addr, byte value)
+    int GetTileIdx(bool tileMap, int row, int col)
     {
-        if (mode != Mode.Drawing) vram.Write(addr, value);
+        var startAddr = (ushort)(0x1800 | (tileMap ? 0b1 << 10 : 0));
+        var addr = (ushort)(startAddr | (row << 5) | col);
+        var data = vram.Read(addr);
+        return TileDataAddressingMode ? (sbyte)data + 0x100 : data;
     }
-    public void WriteOam(ushort addr, byte value)
+
+    void RenderBg()
     {
-        if (mode != Mode.OamScan && mode != Mode.Drawing) oam.Write(addr, value);
+        if (!BgWindowEnable) return;
+        var y = Scy + Ly;
+        for (var i = 0; i < LcdWidth; i++)
+        {
+            var x = Scx + i;
+            var tileIdx = GetTileIdx(BgTileMap, y >> 3, x >> 3);
+            var pixel = GetPixel(tileIdx, y & 0x7, x & 0x7);
+            Buffer[Ly, i] = ((Bgp >> (pixel << 1)) & 0x3) switch
+            {
+                0b00 => 0xff,
+                0b01 => 0xaa,
+                0b10 => 0x55,
+                0x11 => 0x00,
+                _ => throw new InvalidOperationException(),
+            };
+        }
     }
 }
