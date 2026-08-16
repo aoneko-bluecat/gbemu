@@ -23,13 +23,14 @@ partial class Ppu
                     SetMode(Mode.VBlank);
                 return false;
             case Mode.VBlank:
-                if (++Ly < 153)
+                if (++Ly < 154)
                 {
                     SetMode(Mode.VBlank);
                     return false;
                 }
                 else
                 {
+                    Ly = 0;
                     SetMode(Mode.OamScan);
                     return true;
                 }
@@ -60,8 +61,8 @@ partial class Ppu
     byte GetPixel(int tileIdx, int row, int col)
     {
         var addr = (ushort)((tileIdx << 4) | (row << 1));
-        var rowLo = vram.Read(addr++);
-        var rowHi = vram.Read(addr);
+        var rowLo = vram.Read(addr);
+        var rowHi = vram.Read((ushort)(addr + 1));
         var lo = (byte)((rowLo >> (7 - col)) & 0b1);
         var hi = (byte)((rowHi >> (7 - col)) & 0b1);
         return (byte)((hi << 1) | lo);
@@ -72,16 +73,16 @@ partial class Ppu
         var startAddr = (ushort)(0x1800 | (tileMap ? 0b1 << 10 : 0));
         var addr = (ushort)(startAddr | (row << 5) | col);
         var data = vram.Read(addr);
-        return TileDataAddressingMode ? (sbyte)data + 0x100 : data;
+        return TileDataAddressingMode ? data : (sbyte)data + 0x100;
     }
 
     void RenderBg()
     {
         if (!BgWindowEnable) return;
-        var y = Scy + Ly;
+        var y = (byte)(Scy + Ly);
         for (var i = 0; i < LcdWidth; i++)
         {
-            var x = Scx + i;
+            var x = (byte)(Scx + i);
             var tileIdx = GetTileIdx(BgTileMap, y >> 3, x >> 3);
             var pixel = GetPixel(tileIdx, y & 0x7, x & 0x7);
             buffer[Ly * LcdWidth + i] = (byte)((Bgp >> (pixel << 1)) & 0b11);

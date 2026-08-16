@@ -1,7 +1,7 @@
 partial class Ppu
 {
     public byte ReadOam(ushort addr) =>
-        mode == Mode.OamScan || mode == Mode.Drawing ? (byte)0xff : vram.Read(addr);
+        mode == Mode.OamScan || mode == Mode.Drawing ? (byte)0xff : oam.Read(addr);
 
     public void WriteOam(ushort addr, byte value)
     {

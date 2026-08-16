@@ -262,16 +262,12 @@ partial class Cpu
         switch (ctx.InstructionStep)
         {
             case 0:
-                if (TryRead8(Operand.Imm8, out var value))
+                if (!TryRead8(Operand.Imm8, out var value))
                     return false;
-                ctx.InstructionTemp8 = value;
+                regs.PC = (ushort)(regs.PC + (sbyte)value);
                 ctx.InstructionStep = 1;
-                goto case 1;
-            case 1:
-                regs.PC = (ushort)(regs.PC + ctx.InstructionTemp8);
-                ctx.InstructionStep = 2;
                 return false;
-            case 2:
+            case 1:
                 ctx.InstructionStep = 0;
                 return true;
             default:
@@ -284,21 +280,14 @@ partial class Cpu
         switch (ctx.InstructionStep)
         {
             case 0:
+                if (!TryRead8(Operand.Imm8, out var value))
+                    return false;
                 if (!Is(cond))
-                {
-                    ctx.InstructionStep = 2;
-                    return false;
-                }
-                if (TryRead8(Operand.Imm8, out var value))
-                    return false;
-                ctx.InstructionTemp8 = value;
+                    return true;
+                regs.PC = (ushort)(regs.PC + (sbyte)value);
                 ctx.InstructionStep = 1;
-                goto case 1;
-            case 1:
-                regs.PC = (ushort)(regs.PC + ctx.InstructionTemp8);
-                ctx.InstructionStep = 2;
                 return false;
-            case 2:
+            case 1:
                 ctx.InstructionStep = 0;
                 return true;
             default:
@@ -311,19 +300,20 @@ partial class Cpu
         switch (ctx.InstructionStep)
         {
             case 0:
-                var hi = (byte)(regs.PC >> 8);
-                bus.Write(--regs.SP, hi);
+                if (!TryRead16(Operand.Imm16, out var value))
+                    return false;
+                ctx.InstructionTemp16 = value;
                 ctx.InstructionStep = 1;
                 return false;
             case 1:
-                var lo = (byte)(regs.PC & 0xff);
-                bus.Write(--regs.SP, lo);
+                var hi = (byte)(regs.PC >> 8);
+                bus.Write(--regs.SP, hi);
                 ctx.InstructionStep = 2;
                 return false;
             case 2:
-                if (!TryRead16(Operand.Imm16, out var value))
-                    return false;
-                regs.PC = value;
+                var lo = (byte)(regs.PC & 0xff);
+                bus.Write(--regs.SP, lo);
+                regs.PC = ctx.InstructionTemp16;
                 ctx.InstructionStep = 3;
                 return false;
             case 3:
