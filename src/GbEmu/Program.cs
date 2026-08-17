@@ -23,7 +23,8 @@ static class Program
         }
 
         var bootRom = new BootRom(bootRomBin);
-        var gameboy = new Gameboy(bootRom);
+        var cartridge = new Cartridge(Array.Empty<byte>());
+        var gameboy = new Gameboy(bootRom, cartridge);
 
         if (!SDL.Init(SDL.InitFlags.Video))
             throw new InvalidOperationException(SDL.GetError());

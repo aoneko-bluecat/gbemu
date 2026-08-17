@@ -9,10 +9,10 @@ class Gameboy
 
     public ReadOnlySpan<Byte> PixelBuffer => ppu.PixelBuffer;
 
-    public Gameboy(BootRom bootRom)
+    public Gameboy(BootRom bootRom, Cartridge cartridge)
     {
         ppu = new Ppu();
-        peripherals = new Peripherals(bootRom, ppu);
+        peripherals = new Peripherals(bootRom, cartridge, ppu);
         cpu = new Cpu(peripherals);
     }
 
