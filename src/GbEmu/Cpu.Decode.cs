@@ -135,6 +135,7 @@ partial class Cpu
                 0xcd => Call(),
                 0xd1 => Pop(Operand.DE),
                 0xd5 => Push(Operand.DE),
+                0xd9 => Reti(),
                 0xe0 => Ld8(Operand.Direct8DFF, Operand.A),
                 0xe1 => Pop(Operand.HL),
                 0xe2 => Ld8(Operand.IndirectCFF, Operand.A),
@@ -143,8 +144,10 @@ partial class Cpu
                 0xf0 => Ld8(Operand.Direct8DFF, Operand.A),
                 0xf1 => Pop(Operand.AF),
                 0xf2 => Ld8(Operand.A, Operand.IndirectCFF),
+                0xf3 => Di(),
                 0xf5 => Push(Operand.AF),
                 0xfa => Ld8(Operand.A, Operand.Direct8D),
+                0xfb => Ei(),
                 0xfe => Cp(Operand.Imm8),
                 _ => throw new NotImplementedException($"Not implemented: 0x{ctx.Opcode:X2}"),
             };

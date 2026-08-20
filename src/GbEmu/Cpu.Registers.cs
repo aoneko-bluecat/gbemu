@@ -100,5 +100,7 @@ partial class Cpu
                     F &= 0b1110_1111;
             }
         }
+
+        public bool IME { get; set; }
     }
 }

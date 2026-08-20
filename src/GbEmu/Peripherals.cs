@@ -3,16 +3,22 @@ class Peripherals
     readonly BootRom bootRom;
     readonly Cartridge cartridge;
     readonly Ppu ppu;
+    readonly Interrupts interrupts;
     readonly Wram wram = new();
     readonly Hram hram = new();
 
     bool isBootRomActive = true;
 
-    public Peripherals(BootRom bootRom, Cartridge cartridge, Ppu ppu)
+    public Peripherals(
+        BootRom bootRom,
+        Cartridge cartridge,
+        Ppu ppu,
+        Interrupts interrupts)
     {
         this.bootRom = bootRom;
         this.cartridge = cartridge;
         this.ppu = ppu;
+        this.interrupts = interrupts;
     }
 
     public byte Read(ushort addr)
@@ -24,6 +30,7 @@ class Peripherals
             <= 0x9fff => ppu.ReadVram((ushort)(addr - 0x8000)),
             >= 0xc000 and <= 0xfdff => wram.Read((ushort)(addr - 0xc000)),
             >= 0xfe00 and <= 0xfe9f => ppu.ReadOam((ushort)(addr - 0xfe00)),
+            0xff0f => interrupts.IF,
             0xff40 => ppu.Lcdc,
             0xff41 => ppu.Stat,
             0xff42 => ppu.Scy,
@@ -36,6 +43,7 @@ class Peripherals
             0xff4a => ppu.Wy,
             0xff4b => ppu.Wx,
             >= 0xff80 and <= 0xfffe => hram.Read((ushort)(addr - 0xff80)),
+            0xffff => interrupts.IE,
             _ => 0xff
         };
     }
@@ -53,26 +61,24 @@ class Peripherals
                 ppu.WriteVram((ushort)(addr - 0x8000), val); return;
             case >= 0xc000 and <= 0xfdff:
                 wram.Write((ushort)(addr - 0xc000), val); return;
-            case 0xff50:
-                isBootRomActive = false; return;
             case >= 0xfe00 and <= 0xfe9f:
                 ppu.WriteOam((ushort)(addr - 0xfe00), val); return;
-            case 0xff40:
-                ppu.Lcdc = val; return;
-            case 0xff41:
-                ppu.Stat = val; return;
-            case 0xff42:
-                ppu.Scy = val; return;
+            case 0xff0f: interrupts.IF = val; return;
+            case 0xff40: ppu.Lcdc = val; return;
+            case 0xff41: ppu.Stat = val; return;
+            case 0xff42: ppu.Scy = val; return;
             case 0xff43: ppu.Scx = val; return;
             case 0xff44: return;
             case 0xff45: ppu.Lyc = val; return;
             case 0xff47: ppu.Bgp = val; return;
             case 0xff48: ppu.Obp0 = val; return;
             case 0xff49: ppu.Obp1 = val; return;
+            case 0xff50: isBootRomActive = false; return;
             case 0xff4a: ppu.Wy = val; return;
             case 0xff4b: ppu.Wx = val; return;
             case >= 0xff80 and <= 0xfffe:
                 hram.Write((ushort)(addr - 0xff80), val); return;
+            case 0xffff: interrupts.IE = val; return;
         }
     }
 }

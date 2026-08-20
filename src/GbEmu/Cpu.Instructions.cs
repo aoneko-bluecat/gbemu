@@ -348,4 +348,44 @@ partial class Cpu
                 throw new InvalidOperationException();
         }
     }
+
+    bool Reti()
+    {
+        switch (ctx.InstructionStep)
+        {
+            case 0:
+                ctx.InstructionTemp8 = bus.Read(regs.SP++);
+                ctx.InstructionStep = 1;
+                return false;
+            case 1:
+                var hi = bus.Read(regs.SP++);
+                var lo = ctx.InstructionTemp8;
+                regs.PC = (ushort)((hi << 8) | lo);
+                regs.IME = true;
+                ctx.InstructionStep = 2;
+                return false;
+            case 2:
+                ctx.InstructionStep = 3;
+                return false;
+            case 3:
+                ctx.InstructionStep = 0;
+                return true;
+            default:
+                throw new InvalidOperationException();
+        }
+    }
+
+    bool Ei()
+    {
+        ctx.ImeEnableDelay = 2;
+        return true;
+    }
+
+    bool Di()
+    {
+        regs.IME = false;
+        return true;
+    }
+
+    bool Halt() => interrupts.Irq != Interrupts.InterruptKind.None;
 }

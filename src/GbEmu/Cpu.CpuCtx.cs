@@ -4,6 +4,9 @@ partial class Cpu
     {
         public byte Opcode { get; set; } = 0x00;
         public bool Cb { get; set; } = false;
+        public bool Interrupt { get; set; } = false;
+
+        public int ImeEnableDelay { get; set; }
 
         public int InstructionStep { get; set; } = 0;
         public byte InstructionTemp8 { get; set; }
