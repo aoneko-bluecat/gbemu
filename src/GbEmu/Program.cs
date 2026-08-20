@@ -5,16 +5,17 @@ static class Program
 {
     static int Main(string[] args)
     {
-        if (args.Length != 1)
+        if (args.Length != 2)
         {
-            Console.Error.WriteLine("usage: gbemu <boot-rom-path>");
+            Console.Error.WriteLine("usage: gbemu <boot-rom-path> <cartridge-rom-path>");
             return 1;
         }
 
-        byte[] bootRomBin;
+        byte[] bootRomBin, cartridgeRomBin;
         try
         {
             bootRomBin = File.ReadAllBytes(args[0]);
+            cartridgeRomBin = File.ReadAllBytes(args[1]);
         }
         catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
         {
@@ -23,7 +24,7 @@ static class Program
         }
 
         var bootRom = new BootRom(bootRomBin);
-        var cartridge = new Cartridge(Array.Empty<byte>());
+        var cartridge = new Cartridge(cartridgeRomBin);
         var gameboy = new Gameboy(bootRom, cartridge);
 
         if (!SDL.Init(SDL.InitFlags.Video))
