@@ -14,10 +14,10 @@ partial class Cartridge
             throw new ArgumentException(
                     "rom is too small to contain a cartridge header.", nameof(rom));
 
-        byte headerChecksum = 0;
-        for (var addr = 0x134; addr <= 0x14c; addr++)
-            headerChecksum += rom[addr];
-        if (headerChecksum != rom[0x14d])
+        byte sum = 0x19;
+        for (var addr = 0x134; addr <= 0x14d; addr++)
+            sum += rom[addr];
+        if (sum != 0)
             throw new ArgumentException(
                     "header checksum validation failed.", nameof(rom));
 
