@@ -2,7 +2,13 @@ partial class Cpu
 {
     bool DecodeAndExecute()
     {
-        if (!ctx.Cb)
+        if (!ctx.Cb) return Decode();
+
+        var completed = DecodeCb();
+        if (completed) ctx.Cb = false;
+        return completed;
+
+        bool Decode()
         {
             return ctx.Opcode switch
             {
@@ -238,7 +244,7 @@ partial class Cpu
                 0xea => Ld8(Operand.Direct8D, Operand.A),
                 0xee => Xor(Operand.Imm8),
                 0xef => Rst(0x28),
-                0xf0 => Ld8(Operand.Direct8DFF, Operand.A),
+                0xf0 => Ld8(Operand.A, Operand.Direct8DFF),
                 0xf1 => Pop(Operand.AF),
                 0xf2 => Ld8(Operand.A, Operand.IndirectCFF),
                 0xf3 => Di(),
@@ -254,9 +260,10 @@ partial class Cpu
                 _ => throw new InvalidOperationException($"decode failed: 0x{ctx.Opcode:X2}"),
             };
         }
-        else
+
+        bool DecodeCb()
         {
-            var result = ctx.Opcode switch
+            return ctx.Opcode switch
             {
                 0x00 => Rlc(Operand.B),
                 0x01 => Rlc(Operand.C),
@@ -329,7 +336,7 @@ partial class Cpu
                 0x44 => Bit(0, Operand.H),
                 0x45 => Bit(0, Operand.L),
                 0x46 => Bit(0, Operand.IndirectHL),
-                0x47 => Bit(1, Operand.A),
+                0x47 => Bit(0, Operand.A),
                 0x48 => Bit(1, Operand.B),
                 0x49 => Bit(1, Operand.C),
                 0x4a => Bit(1, Operand.D),
@@ -345,7 +352,7 @@ partial class Cpu
                 0x54 => Bit(2, Operand.H),
                 0x55 => Bit(2, Operand.L),
                 0x56 => Bit(2, Operand.IndirectHL),
-                0x57 => Bit(3, Operand.A),
+                0x57 => Bit(2, Operand.A),
                 0x58 => Bit(3, Operand.B),
                 0x59 => Bit(3, Operand.C),
                 0x5a => Bit(3, Operand.D),
@@ -361,7 +368,7 @@ partial class Cpu
                 0x64 => Bit(4, Operand.H),
                 0x65 => Bit(4, Operand.L),
                 0x66 => Bit(4, Operand.IndirectHL),
-                0x67 => Bit(5, Operand.A),
+                0x67 => Bit(4, Operand.A),
                 0x68 => Bit(5, Operand.B),
                 0x69 => Bit(5, Operand.C),
                 0x6a => Bit(5, Operand.D),
@@ -377,7 +384,7 @@ partial class Cpu
                 0x74 => Bit(6, Operand.H),
                 0x75 => Bit(6, Operand.L),
                 0x76 => Bit(6, Operand.IndirectHL),
-                0x77 => Bit(7, Operand.A),
+                0x77 => Bit(6, Operand.A),
                 0x78 => Bit(7, Operand.B),
                 0x79 => Bit(7, Operand.C),
                 0x7a => Bit(7, Operand.D),
@@ -393,7 +400,7 @@ partial class Cpu
                 0x84 => Res(0, Operand.H),
                 0x85 => Res(0, Operand.L),
                 0x86 => Res(0, Operand.IndirectHL),
-                0x87 => Res(1, Operand.A),
+                0x87 => Res(0, Operand.A),
                 0x88 => Res(1, Operand.B),
                 0x89 => Res(1, Operand.C),
                 0x8a => Res(1, Operand.D),
@@ -409,7 +416,7 @@ partial class Cpu
                 0x94 => Res(2, Operand.H),
                 0x95 => Res(2, Operand.L),
                 0x96 => Res(2, Operand.IndirectHL),
-                0x97 => Res(3, Operand.A),
+                0x97 => Res(2, Operand.A),
                 0x98 => Res(3, Operand.B),
                 0x99 => Res(3, Operand.C),
                 0x9a => Res(3, Operand.D),
@@ -425,7 +432,7 @@ partial class Cpu
                 0xa4 => Res(4, Operand.H),
                 0xa5 => Res(4, Operand.L),
                 0xa6 => Res(4, Operand.IndirectHL),
-                0xa7 => Res(5, Operand.A),
+                0xa7 => Res(4, Operand.A),
                 0xa8 => Res(5, Operand.B),
                 0xa9 => Res(5, Operand.C),
                 0xaa => Res(5, Operand.D),
@@ -441,7 +448,7 @@ partial class Cpu
                 0xb4 => Res(6, Operand.H),
                 0xb5 => Res(6, Operand.L),
                 0xb6 => Res(6, Operand.IndirectHL),
-                0xb7 => Res(7, Operand.A),
+                0xb7 => Res(6, Operand.A),
                 0xb8 => Res(7, Operand.B),
                 0xb9 => Res(7, Operand.C),
                 0xba => Res(7, Operand.D),
@@ -457,7 +464,7 @@ partial class Cpu
                 0xc4 => Set(0, Operand.H),
                 0xc5 => Set(0, Operand.L),
                 0xc6 => Set(0, Operand.IndirectHL),
-                0xc7 => Set(1, Operand.A),
+                0xc7 => Set(0, Operand.A),
                 0xc8 => Set(1, Operand.B),
                 0xc9 => Set(1, Operand.C),
                 0xca => Set(1, Operand.D),
@@ -473,7 +480,7 @@ partial class Cpu
                 0xd4 => Set(2, Operand.H),
                 0xd5 => Set(2, Operand.L),
                 0xd6 => Set(2, Operand.IndirectHL),
-                0xd7 => Set(3, Operand.A),
+                0xd7 => Set(2, Operand.A),
                 0xd8 => Set(3, Operand.B),
                 0xd9 => Set(3, Operand.C),
                 0xda => Set(3, Operand.D),
@@ -489,7 +496,7 @@ partial class Cpu
                 0xe4 => Set(4, Operand.H),
                 0xe5 => Set(4, Operand.L),
                 0xe6 => Set(4, Operand.IndirectHL),
-                0xe7 => Set(5, Operand.A),
+                0xe7 => Set(4, Operand.A),
                 0xe8 => Set(5, Operand.B),
                 0xe9 => Set(5, Operand.C),
                 0xea => Set(5, Operand.D),
@@ -505,7 +512,7 @@ partial class Cpu
                 0xf4 => Set(6, Operand.H),
                 0xf5 => Set(6, Operand.L),
                 0xf6 => Set(6, Operand.IndirectHL),
-                0xf7 => Set(7, Operand.A),
+                0xf7 => Set(6, Operand.A),
                 0xf8 => Set(7, Operand.B),
                 0xf9 => Set(7, Operand.C),
                 0xfa => Set(7, Operand.D),
@@ -515,10 +522,6 @@ partial class Cpu
                 0xfe => Set(7, Operand.IndirectHL),
                 0xff => Set(7, Operand.A),
             };
-
-            if (result)
-                ctx.Cb = false;
-            return result;
         }
 
         bool Cb()

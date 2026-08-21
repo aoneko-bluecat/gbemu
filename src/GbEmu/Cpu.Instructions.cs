@@ -66,6 +66,10 @@ partial class Cpu
                 if (!TryRead8(Operand.Imm8, out var value))
                     return false;
                 regs.HL = (ushort)(regs.SP + (sbyte)value);
+                regs.ZF = false;
+                regs.NF = false;
+                regs.HF = (0xf & regs.SP) + (0xf & value) > 0xf;
+                regs.CF = (0xff & regs.SP) + value > 0xff;
                 ctx.InstructionStep = 1;
                 return false;
             case 1:
@@ -298,12 +302,11 @@ partial class Cpu
                 if (!TryRead8(Operand.Imm8, out var value))
                     return false;
                 var sp = regs.SP;
-                var result = regs.SP + (sbyte)value;
-                regs.SP = (ushort)result;
+                regs.SP = (ushort)(regs.SP + (sbyte)value);
                 regs.ZF = false;
                 regs.NF = false;
                 regs.HF = (0xf & sp) + (0xf & value) > 0xf;
-                regs.CF = result > 0xff;
+                regs.CF = (0xff & sp) + value > 0xff;
                 ctx.InstructionStep = 1;
                 return false;
             case 1:
@@ -365,7 +368,7 @@ partial class Cpu
         regs.A = (byte)result;
         regs.ZF = (0xff & result) == 0;
         regs.NF = true;
-        regs.HF = (0xf & a) < (0xf & (value + cf));
+        regs.HF = (0xf & a) < (0xf & value) + cf;
         regs.CF = result < 0;
         return true;
     }
@@ -468,7 +471,7 @@ partial class Cpu
     bool Rra()
     {
         var a = regs.A;
-        var result = (regs.CF ? 0x1 : 0x0) | (a >> 1);
+        var result = (regs.CF ? 0x80 : 0x0) | (a >> 1);
         regs.A = (byte)result;
         regs.ZF = false;
         regs.NF = false;
@@ -544,7 +547,7 @@ partial class Cpu
                 if (!TryRead8(src, out var value))
                     return false;
                 var result = (value << 1) | (regs.CF ? 0x1 : 0x0);
-                regs.ZF = result == 0;
+                regs.ZF = (0xff & result) == 0;
                 regs.NF = false;
                 regs.HF = false;
                 regs.CF = (value & 0x80) > 0;
@@ -571,7 +574,7 @@ partial class Cpu
             case 0:
                 if (!TryRead8(src, out var value))
                     return false;
-                var result = (regs.CF ? 0x1 : 0x0) | (value >> 1);
+                var result = (regs.CF ? 0x80 : 0x0) | (value >> 1);
                 regs.ZF = result == 0;
                 regs.NF = false;
                 regs.HF = false;
@@ -600,7 +603,7 @@ partial class Cpu
                 if (!TryRead8(src, out var value))
                     return false;
                 var result = value << 1;
-                regs.ZF = result == 0;
+                regs.ZF = (0xff & result) == 0;
                 regs.NF = false;
                 regs.HF = false;
                 regs.CF = (value & 0x80) > 0;
@@ -730,7 +733,7 @@ partial class Cpu
                     return false;
                 ctx.InstructionTemp8 = (byte)(value | (1 << bit));
                 ctx.InstructionStep = 1;
-                return false;
+                goto case 1;
             case 1:
                 if (!TryWrite8(src, ctx.InstructionTemp8))
                     return false;
@@ -755,7 +758,7 @@ partial class Cpu
                     return false;
                 ctx.InstructionTemp8 = (byte)(value & ~(1 << bit));
                 ctx.InstructionStep = 1;
-                return false;
+                goto case 1;
             case 1:
                 if (!TryWrite8(src, ctx.InstructionTemp8))
                     return false;
