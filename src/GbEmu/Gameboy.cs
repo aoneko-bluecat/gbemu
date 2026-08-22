@@ -3,6 +3,7 @@ class Gameboy
     readonly Cpu cpu;
     readonly Ppu ppu;
     readonly Peripherals peripherals;
+    readonly Timer timer;
     readonly Interrupts interrupts;
 
     public const int CpuClockHz = 4194304;
@@ -14,13 +15,15 @@ class Gameboy
     {
         ppu = new Ppu();
         interrupts = new Interrupts();
-        peripherals = new Peripherals(bootRom, cartridge, ppu, interrupts);
+        timer = new Timer(interrupts);
+        peripherals = new Peripherals(bootRom, cartridge, ppu, timer, interrupts);
         cpu = new Cpu(peripherals, interrupts);
     }
 
     public bool EmulateCycle()
     {
         cpu.EmulateCycle();
+        timer.EmulateCycle();
         return ppu.EmulateCycle();
     }
 }

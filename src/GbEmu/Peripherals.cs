@@ -3,6 +3,7 @@ class Peripherals
     readonly BootRom bootRom;
     readonly Cartridge cartridge;
     readonly Ppu ppu;
+    readonly Timer timer;
     readonly Interrupts interrupts;
     readonly Wram wram = new();
     readonly Hram hram = new();
@@ -13,11 +14,13 @@ class Peripherals
         BootRom bootRom,
         Cartridge cartridge,
         Ppu ppu,
+        Timer timer,
         Interrupts interrupts)
     {
         this.bootRom = bootRom;
         this.cartridge = cartridge;
         this.ppu = ppu;
+        this.timer = timer;
         this.interrupts = interrupts;
     }
 
@@ -30,6 +33,10 @@ class Peripherals
             <= 0x9fff => ppu.ReadVram((ushort)(addr - 0x8000)),
             >= 0xc000 and <= 0xfdff => wram.Read((ushort)(addr - 0xc000)),
             >= 0xfe00 and <= 0xfe9f => ppu.ReadOam((ushort)(addr - 0xfe00)),
+            0xff04 => timer.Div,
+            0xff05 => timer.Tima,
+            0xff06 => timer.Tma,
+            0xff07 => timer.Tac,
             0xff0f => interrupts.IF,
             0xff40 => ppu.Lcdc,
             0xff41 => ppu.Stat,
@@ -63,6 +70,10 @@ class Peripherals
                 wram.Write((ushort)(addr - 0xc000), val); return;
             case >= 0xfe00 and <= 0xfe9f:
                 ppu.WriteOam((ushort)(addr - 0xfe00), val); return;
+            case 0xff04: timer.Div = val; return;
+            case 0xff05: timer.Tima = val; return;
+            case 0xff06: timer.Tma = val; return;
+            case 0xff07: timer.Tac = val; return;
             case 0xff0f: interrupts.IF = val; return;
             case 0xff40: ppu.Lcdc = val; return;
             case 0xff41: ppu.Stat = val; return;
