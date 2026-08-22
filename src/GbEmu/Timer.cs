@@ -37,7 +37,7 @@ class Timer
         if (overflow)
         {
             Tima = Tma;
-            interrupts.Irq = Interrupts.InterruptKind.Timer;
+            interrupts.Irq(InterruptKind.Timer);
             overflow = false;
         }
 

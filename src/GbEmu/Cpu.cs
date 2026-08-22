@@ -26,7 +26,7 @@ partial class Cpu
 
         void Fetch()
         {
-            ctx.Interrupt = regs.IME && interrupts.Irq != Interrupts.InterruptKind.None;
+            ctx.Interrupt = regs.IME && GetIrq() != InterruptKind.None;
             if (!ctx.Interrupt)
                 ctx.Opcode = bus.Read(regs.PC++);
         }
@@ -49,19 +49,20 @@ partial class Cpu
                 case 1:
                     var lo = (byte)(regs.PC & 0xff);
                     bus.Write(--regs.SP, lo);
-                    regs.PC = interrupts.Irq switch
+                    var irq = GetIrq();
+                    regs.PC = irq switch
                     {
-                        Interrupts.InterruptKind.Vblank => 0x0040,
-                        Interrupts.InterruptKind.Stat => 0x0048,
-                        Interrupts.InterruptKind.Timer => 0x0050,
-                        Interrupts.InterruptKind.Serial => 0x0058,
-                        Interrupts.InterruptKind.Joypad => 0x0060,
-                        Interrupts.InterruptKind.None =>
+                        InterruptKind.Vblank => 0x0040,
+                        InterruptKind.Stat => 0x0048,
+                        InterruptKind.Timer => 0x0050,
+                        InterruptKind.Serial => 0x0058,
+                        InterruptKind.Joypad => 0x0060,
+                        InterruptKind.None =>
                             throw new InvalidOperationException("Irq is not requested."),
                         _ => throw new InvalidOperationException(
-                                $"Unknown interrupt kind: 0x{(byte)interrupts.Irq:X2}"),
+                                $"Unknown interrupt kind: 0x{(byte)irq:X2}"),
                     };
-                    interrupts.IF &= (byte)~interrupts.Irq;
+                    interrupts.IF &= (byte)~irq;
                     regs.IME = false;
                     ctx.InstructionStep = 2;
                     return false;
@@ -80,4 +81,9 @@ partial class Cpu
         }
     }
 
+    InterruptKind GetIrq()
+    {
+        var pending = (0x1f & interrupts.IE & interrupts.IF);
+        return (InterruptKind)(pending & -pending);
+    }
 }

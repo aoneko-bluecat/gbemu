@@ -1084,7 +1084,7 @@ partial class Cpu
         return true;
     }
 
-    bool Halt() => interrupts.Irq != Interrupts.InterruptKind.None;
+    bool Halt() => GetIrq() != InterruptKind.None;
 
     bool Stop() => true;
 }
