@@ -14,5 +14,6 @@ partial class Ppu
 
         public byte Read(ushort addr) => ram[addr & 0xff];
         public void Write(ushort addr, byte val) => ram[addr & 0xff] = val;
+        public Sprite GetSprite(int idx) => new Sprite(ram[idx * 4], idx);
     }
 }
