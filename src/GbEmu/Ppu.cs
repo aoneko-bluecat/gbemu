@@ -1,5 +1,6 @@
 partial class Ppu
 {
+    readonly Interrupts interrupts;
     readonly Vram vram = new();
     readonly Oam oam = new();
 
@@ -7,6 +8,11 @@ partial class Ppu
     public const int LcdHeight = 144;
 
     public ReadOnlySpan<Byte> PixelBuffer => buffer;
+
+    public Ppu(Interrupts interrupts)
+    {
+        this.interrupts = interrupts;
+    }
 
     public bool EmulateCycle()
     {
@@ -47,14 +53,30 @@ partial class Ppu
         void SetMode(Mode mode)
         {
             this.mode = mode;
-            remainingCycles = mode switch
+            switch (mode)
             {
-                Mode.HBlank => 51,
-                Mode.VBlank => 114,
-                Mode.OamScan => 20,
-                Mode.Drawing => 43,
-                _ => throw new ArgumentOutOfRangeException(nameof(mode)),
-            };
+                case Mode.HBlank:
+                    remainingCycles = 51;
+                    if (HBlankInt)
+                        interrupts.Irq(InterruptKind.Stat);
+                    break;
+                case Mode.VBlank:
+                    remainingCycles = 114;
+                    interrupts.Irq(InterruptKind.Vblank);
+                    if (VBlankInt)
+                        interrupts.Irq(InterruptKind.Stat);
+                    break;
+                case Mode.OamScan:
+                    remainingCycles = 20;
+                    if (OamScanInt)
+                        interrupts.Irq(InterruptKind.Stat);
+                    break;
+                case Mode.Drawing:
+                    remainingCycles = 43;
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(mode));
+            }
         }
     }
 }

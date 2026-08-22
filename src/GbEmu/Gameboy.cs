@@ -13,8 +13,8 @@ class Gameboy
 
     public Gameboy(BootRom bootRom, Cartridge cartridge)
     {
-        ppu = new Ppu();
         interrupts = new Interrupts();
+        ppu = new Ppu(interrupts);
         timer = new Timer(interrupts);
         peripherals = new Peripherals(bootRom, cartridge, ppu, timer, interrupts);
         cpu = new Cpu(peripherals, interrupts);

@@ -47,7 +47,10 @@ partial class Ppu
     {
         const byte LycFrag = 1 << 2;
         if (Ly == Lyc)
+        {
             stat |= LycFrag;
+            if (LycEqLyInt) interrupts.Irq(InterruptKind.Stat);
+        }
         else
             stat &= unchecked((byte)(~LycFrag));
     }
