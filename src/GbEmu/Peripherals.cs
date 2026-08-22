@@ -41,8 +41,9 @@ class Peripherals
             <= 0x00ff => isBootRomActive ? bootRom.Read(addr) : cartridge.Read(addr),
             <= 0x7fff => cartridge.Read(addr),
             <= 0x9fff => ppu.ReadVram((ushort)(addr - 0x8000)),
-            >= 0xc000 and <= 0xfdff => wram.Read((ushort)(addr - 0xc000)),
-            >= 0xfe00 and <= 0xfe9f => OamDma ? (byte)0xff : ppu.ReadOam((ushort)(addr - 0xfe00)),
+            <= 0xbfff => cartridge.Read(addr),
+            <= 0xfdff => wram.Read((ushort)(addr - 0xc000)),
+            <= 0xfe9f => OamDma ? (byte)0xff : ppu.ReadOam((ushort)(addr - 0xfe00)),
             0xff04 => timer.Div,
             0xff05 => timer.Tima,
             0xff06 => timer.Tma,
@@ -76,9 +77,11 @@ class Peripherals
                 cartridge.Write(addr, val); return;
             case <= 0x9fff:
                 ppu.WriteVram((ushort)(addr - 0x8000), val); return;
-            case >= 0xc000 and <= 0xfdff:
+            case <= 0xbfff:
+                cartridge.Write(addr, val); return;
+            case <= 0xfdff:
                 wram.Write((ushort)(addr - 0xc000), val); return;
-            case >= 0xfe00 and <= 0xfe9f:
+            case <= 0xfe9f:
                 if (!OamDma)
                     ppu.WriteOam((ushort)(addr - 0xfe00), val);
                 return;

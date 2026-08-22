@@ -11,16 +11,16 @@ partial class Ppu
         public bool XFlip { get; }
         public bool Palette { get; }
 
-        public Sprite(uint sprite, int oamIndex)
+        public Sprite(byte y, byte x, byte tileIdx, byte flags, int oamIndex)
         {
             OamIndex = oamIndex;
-            Y = (int)((sprite & 0xff00_0000) >> 24) - 16;
-            X = (int)((sprite & 0x00ff_0000) >> 16) - 8;
-            TileIdx = (byte)((sprite & 0x0000_ff00) >> 8);
-            BehindBg = (sprite & 0x80) > 0;
-            YFlip = (sprite & 0x40) > 0;
-            XFlip = (sprite & 0x20) > 0;
-            Palette = (sprite & 0x10) > 0;
+            Y = (int)y - 16;
+            X = (int)x - 8;
+            TileIdx = tileIdx;
+            BehindBg = (flags & 0x80) > 0;
+            YFlip = (flags & 0x40) > 0;
+            XFlip = (flags & 0x20) > 0;
+            Palette = (flags & 0x10) > 0;
         }
     }
 }

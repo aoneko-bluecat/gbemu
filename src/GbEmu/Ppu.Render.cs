@@ -37,7 +37,7 @@ partial class Ppu
             {
                 var tx = lx - (Wx - 7);
                 if (tx < 0) continue;
-                var tileIdx = GetTileIdx(BgTileMap, ty >> 3, tx >> 3);
+                var tileIdx = GetTileIdx(WindowTileMap, ty >> 3, tx >> 3);
                 var pixel = GetPixel(tileIdx, ty & 0x7, tx & 0x7);
                 buffer[Ly * LcdWidth + lx] = (byte)((Bgp >> (pixel << 1)) & 0b11);
                 windowRendered = true;
