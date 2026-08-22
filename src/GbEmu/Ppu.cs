@@ -31,6 +31,7 @@ partial class Ppu
                 else
                 {
                     Ly = 0;
+                    Wty = 0;
                     SetMode(Mode.OamScan);
                     return true;
                 }
@@ -39,6 +40,7 @@ partial class Ppu
                 return false;
             case Mode.Drawing:
                 RenderBg();
+                if (RenderWindow()) Wty++;
                 SetMode(Mode.HBlank);
                 return false;
         }
@@ -79,13 +81,30 @@ partial class Ppu
     void RenderBg()
     {
         if (!BgWindowEnable) return;
-        var y = (byte)(Scy + Ly);
-        for (var i = 0; i < LcdWidth; i++)
+        var ty = (byte)(Scy + Ly);
+        for (var lx = 0; lx < LcdWidth; lx++)
         {
-            var x = (byte)(Scx + i);
-            var tileIdx = GetTileIdx(BgTileMap, y >> 3, x >> 3);
-            var pixel = GetPixel(tileIdx, y & 0x7, x & 0x7);
-            buffer[Ly * LcdWidth + i] = (byte)((Bgp >> (pixel << 1)) & 0b11);
+            var tx = (byte)(Scx + lx);
+            var tileIdx = GetTileIdx(BgTileMap, ty >> 3, tx >> 3);
+            var pixel = GetPixel(tileIdx, ty & 0x7, tx & 0x7);
+            buffer[Ly * LcdWidth + lx] = (byte)((Bgp >> (pixel << 1)) & 0b11);
         }
+    }
+
+    bool RenderWindow()
+    {
+        if (!BgWindowEnable || !WindowEnable || Ly < Wy) return false;
+        var ty = Wty;
+        var windowRendered = false;
+        for (var lx = 0; lx < LcdWidth; lx++)
+        {
+            var tx = lx - (Wx - 7);
+            if (tx < 0) continue;
+            var tileIdx = GetTileIdx(BgTileMap, ty >> 3, tx >> 3);
+            var pixel = GetPixel(tileIdx, ty & 0x7, tx & 0x7);
+            buffer[Ly * LcdWidth + lx] = (byte)((Bgp >> (pixel << 1)) & 0b11);
+            windowRendered = true;
+        }
+        return windowRendered;
     }
 }

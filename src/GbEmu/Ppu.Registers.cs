@@ -58,4 +58,5 @@ partial class Ppu
 
     public byte Wy { get; set; }
     public byte Wx { get; set; }
+    byte Wty { get; set; }
 }
