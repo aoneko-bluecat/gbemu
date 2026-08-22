@@ -23,6 +23,7 @@ class Gameboy
     public bool EmulateCycle()
     {
         cpu.EmulateCycle();
+        peripherals.EmulateCycle();
         timer.EmulateCycle();
         return ppu.EmulateCycle();
     }

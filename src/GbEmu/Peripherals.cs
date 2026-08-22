@@ -9,6 +9,9 @@ class Peripherals
     readonly Hram hram = new();
 
     bool isBootRomActive = true;
+    ushort oamDmaSrc;
+    byte oamDmaCycle = 160;
+    bool OamDma => oamDmaCycle < 160;
 
     public Peripherals(
         BootRom bootRom,
@@ -24,6 +27,13 @@ class Peripherals
         this.interrupts = interrupts;
     }
 
+    public void EmulateCycle()
+    {
+        if (!OamDma) return;
+        var value = Read((ushort)(oamDmaSrc + oamDmaCycle));
+        ppu.WriteOam(oamDmaCycle++, value);
+    }
+
     public byte Read(ushort addr)
     {
         return addr switch
@@ -32,7 +42,7 @@ class Peripherals
             <= 0x7fff => cartridge.Read(addr),
             <= 0x9fff => ppu.ReadVram((ushort)(addr - 0x8000)),
             >= 0xc000 and <= 0xfdff => wram.Read((ushort)(addr - 0xc000)),
-            >= 0xfe00 and <= 0xfe9f => ppu.ReadOam((ushort)(addr - 0xfe00)),
+            >= 0xfe00 and <= 0xfe9f => OamDma ? (byte)0xff : ppu.ReadOam((ushort)(addr - 0xfe00)),
             0xff04 => timer.Div,
             0xff05 => timer.Tima,
             0xff06 => timer.Tma,
@@ -69,7 +79,9 @@ class Peripherals
             case >= 0xc000 and <= 0xfdff:
                 wram.Write((ushort)(addr - 0xc000), val); return;
             case >= 0xfe00 and <= 0xfe9f:
-                ppu.WriteOam((ushort)(addr - 0xfe00), val); return;
+                if (!OamDma)
+                    ppu.WriteOam((ushort)(addr - 0xfe00), val);
+                return;
             case 0xff04: timer.Div = val; return;
             case 0xff05: timer.Tima = val; return;
             case 0xff06: timer.Tma = val; return;
@@ -81,6 +93,10 @@ class Peripherals
             case 0xff43: ppu.Scx = val; return;
             case 0xff44: return;
             case 0xff45: ppu.Lyc = val; return;
+            case 0xff46:
+                oamDmaSrc = (ushort)(val << 8);
+                oamDmaCycle = 0;
+                return;
             case 0xff47: ppu.Bgp = val; return;
             case 0xff48: ppu.Obp0 = val; return;
             case 0xff49: ppu.Obp1 = val; return;
