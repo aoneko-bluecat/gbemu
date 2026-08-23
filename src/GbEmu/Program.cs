@@ -40,7 +40,14 @@ static class Program
             {
                 while (SDL.PollEvent(out var e))
                 {
-                    if ((SDL.EventType)e.Type == SDL.EventType.Quit) return 0;
+                    var eventType = (SDL.EventType)e.Type ;
+                    if (eventType is SDL.EventType.Quit) return 0;
+                    if (eventType is SDL.EventType.KeyDown or SDL.EventType.KeyUp)
+                    {
+                        if (!Input.TryGetInput(e.Key.Scancode, out var button))
+                            continue;
+                        gameboy.SetButton(button, eventType == SDL.EventType.KeyDown);
+                    }
                 }
 
                 var current = Stopwatch.GetTimestamp();
