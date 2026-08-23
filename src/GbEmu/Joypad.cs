@@ -53,8 +53,8 @@ class Joypad
     {
         var oldLower = (byte)(0xf & reg);
         var newLower = 0xff;
-        if ((0x20 & reg) > 0) newLower &= actionState;
-        if ((0x10 & reg) > 0) newLower &= directionState;
+        if ((0x20 & reg) == 0) newLower &= actionState;
+        if ((0x10 & reg) == 0) newLower &= directionState;
 
         reg = (byte)((0xf0 & reg) | newLower);
         if ((0xf & oldLower & ~newLower) != 0)
