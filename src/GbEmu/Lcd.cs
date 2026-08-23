@@ -2,8 +2,8 @@ using SDL3;
 
 class Lcd : IDisposable
 {
-    nint window, renderer, texture;
-    byte[] rgbBuffer = new byte[Ppu.LcdWidth * Ppu.LcdHeight * 3];
+    readonly nint window, renderer, texture;
+    readonly byte[] rgbBuffer = new byte[Ppu.LcdWidth * Ppu.LcdHeight * 3];
 
     public Lcd(int scale)
     {
@@ -25,6 +25,9 @@ class Lcd : IDisposable
                 Ppu.LcdHeight
             );
         if (texture == 0)
+            throw new InvalidOperationException(SDL.GetError());
+
+        if (!SDL.SetTextureScaleMode(texture, SDL.ScaleMode.Nearest))
             throw new InvalidOperationException(SDL.GetError());
     }
 
