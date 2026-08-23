@@ -45,7 +45,8 @@ class Peripherals
             <= 0x7fff => cartridge.Read(addr),
             <= 0x9fff => ppu.ReadVram((ushort)(addr - 0x8000)),
             <= 0xbfff => cartridge.Read(addr),
-            <= 0xfdff => wram.Read((ushort)(addr - 0xc000)),
+            <= 0xdfff => wram.Read((ushort)(addr - 0xc000)),
+            <= 0xfdff => wram.Read((ushort)(addr - 0xe000)),
             <= 0xfe9f => OamDma ? (byte)0xff : ppu.ReadOam((ushort)(addr - 0xfe00)),
             0xff00 => joypad.Read(),
             0xff04 => timer.Div,
@@ -83,8 +84,10 @@ class Peripherals
                 ppu.WriteVram((ushort)(addr - 0x8000), val); return;
             case <= 0xbfff:
                 cartridge.Write(addr, val); return;
-            case <= 0xfdff:
+            case <= 0xdfff:
                 wram.Write((ushort)(addr - 0xc000), val); return;
+            case <= 0xfdff:
+                wram.Write((ushort)(addr - 0xe000), val); return;
             case <= 0xfe9f:
                 if (!OamDma)
                     ppu.WriteOam((ushort)(addr - 0xfe00), val);
