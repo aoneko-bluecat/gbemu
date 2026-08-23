@@ -4,6 +4,7 @@ class Peripherals
     readonly Cartridge cartridge;
     readonly Ppu ppu;
     readonly Timer timer;
+    readonly Joypad joypad;
     readonly Interrupts interrupts;
     readonly Wram wram = new();
     readonly Hram hram = new();
@@ -18,12 +19,14 @@ class Peripherals
         Cartridge cartridge,
         Ppu ppu,
         Timer timer,
+        Joypad joypad,
         Interrupts interrupts)
     {
         this.bootRom = bootRom;
         this.cartridge = cartridge;
         this.ppu = ppu;
         this.timer = timer;
+        this.joypad = joypad;
         this.interrupts = interrupts;
     }
 
@@ -44,6 +47,7 @@ class Peripherals
             <= 0xbfff => cartridge.Read(addr),
             <= 0xfdff => wram.Read((ushort)(addr - 0xc000)),
             <= 0xfe9f => OamDma ? (byte)0xff : ppu.ReadOam((ushort)(addr - 0xfe00)),
+            0xff00 => joypad.Read(),
             0xff04 => timer.Div,
             0xff05 => timer.Tima,
             0xff06 => timer.Tma,
@@ -85,6 +89,7 @@ class Peripherals
                 if (!OamDma)
                     ppu.WriteOam((ushort)(addr - 0xfe00), val);
                 return;
+            case 0xff00: joypad.Write(val); return;
             case 0xff04: timer.Div = val; return;
             case 0xff05: timer.Tima = val; return;
             case 0xff06: timer.Tma = val; return;

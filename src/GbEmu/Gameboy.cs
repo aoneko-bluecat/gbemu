@@ -4,6 +4,7 @@ class Gameboy
     readonly Ppu ppu;
     readonly Peripherals peripherals;
     readonly Timer timer;
+    readonly Joypad joypad;
     readonly Interrupts interrupts;
 
     public const int CpuClockHz = 4194304;
@@ -16,7 +17,8 @@ class Gameboy
         interrupts = new Interrupts();
         ppu = new Ppu(interrupts);
         timer = new Timer(interrupts);
-        peripherals = new Peripherals(bootRom, cartridge, ppu, timer, interrupts);
+        joypad = new Joypad(interrupts);
+        peripherals = new Peripherals(bootRom, cartridge, ppu, timer, joypad, interrupts);
         cpu = new Cpu(peripherals, interrupts);
     }
 
@@ -27,4 +29,6 @@ class Gameboy
         timer.EmulateCycle();
         return ppu.EmulateCycle();
     }
+
+    public void SetButton(Button button, bool pressed) => joypad.SetButton(button, pressed);
 }
