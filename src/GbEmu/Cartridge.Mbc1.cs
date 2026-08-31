@@ -23,16 +23,34 @@ partial class Cartridge
             switch (addr)
             {
                 case <= 0x7fff:
-                    var romAddr = addr <= 0x3fff ?
-                        (bankMode ? highBank << 19 : 0) | addr :
-                        (highBank << 19) | (lowBank << 14) | (addr - 0x4000);
-                    if (romAddr >= rom.Length) return 0xff;
-                    return rom[romAddr];
+                    {
+                        int bank;
+                        ushort offset;
+                        if (addr <= 0x3fff)
+                        {
+                            bank = bankMode ? highBank << 5 : 0;
+                            offset = addr;
+                        }
+                        else
+                        {
+                            bank = highBank << 5 | lowBank;
+                            offset = (ushort)(addr - 0x4000);
+                        }
+                        bank %= rom.Length / 0x4000;
+                        var romAddr = bank << 14 | offset;
+                        if (romAddr >= rom.Length) return 0xff;
+                        return rom[romAddr];
+                    }
                 case >= 0xa000 and <= 0xbfff:
-                    if (!ramEnable) return 0xff;
-                    var ramAddr = (bankMode ? highBank << 13 : 0) | (addr - 0xa000);
-                    if (ramAddr >= ram.Length) return 0xff;
-                    return ram[ramAddr];
+                    {
+                        if (!ramEnable) return 0xff;
+                        var bank = bankMode ? highBank : 0;
+                        bank %= ram.Length / 0x2000;
+                        var offset = addr - 0xa000;
+                        var ramAddr = bank << 13 | offset;
+                        if (ramAddr >= ram.Length) return 0xff;
+                        return ram[ramAddr];
+                    }
             }
 
             throw new ArgumentOutOfRangeException(nameof(addr));
@@ -57,7 +75,10 @@ partial class Cartridge
                     return;
                 case >= 0xa000 and <= 0xbfff:
                     if (!ramEnable) return;
-                    var ramAddr = (bankMode ? highBank << 13 : 0) | (addr - 0xa000);
+                    var bank = bankMode ? highBank : 0;
+                    bank %= ram.Length / 0x2000;
+                    var offset = addr - 0xa000;
+                    var ramAddr = bank << 13 | offset;
                     if (ramAddr >= ram.Length) return;
                     ram[ramAddr] = value;
                     return;
