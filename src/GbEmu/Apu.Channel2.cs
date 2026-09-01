@@ -4,7 +4,7 @@ partial class Apu
     {
         byte lengthTimer;
         ushort frequency;
-        bool trigger;
+        bool active;
 
         byte periodTimer;
         byte currentVolume;
@@ -13,12 +13,13 @@ partial class Apu
         int waveDutyPosition = 0;
 
         byte WaveDutyPattern => (byte)((Nr21 & 0xc0) >> 6);
-        byte InitialVolume => (byte)((Nr21 & 0xf0) >> 4);
+        byte InitialVolume => (byte)((Nr22 & 0xf0) >> 4);
         bool Upwards => (Nr22 & 0x08) > 0;
         byte Period => (byte)(Nr22 & 0x07);
-        bool DacEnabled => (Nr22 & 0x1f) > 0;
+        bool DacEnabled => (Nr22 & 0xf8) > 0;
         bool LengthEnabled => (Nr24 & 0x40) > 0;
-        bool Enabled => trigger && DacEnabled;
+
+        public bool Enabled => active && DacEnabled;
 
         public byte Nr21
         {
@@ -30,7 +31,15 @@ partial class Apu
             }
         }
 
-        public byte Nr22 { get; set; }
+        public byte Nr22
+        {
+            get;
+            set
+            {
+                field = value;
+                if (!DacEnabled) active = false;
+            }
+        }
 
         public byte Nr23
         {
@@ -45,12 +54,12 @@ partial class Apu
             {
                 field = (byte)(value & 0x40);
                 frequency = (ushort)((value & 0x07) << 8 | (frequency & 0x00ff));
-                trigger = (value & 0x80) > 0;
 
-                if (lengthTimer == 0) lengthTimer = 0x80;
+                if (lengthTimer == 0) lengthTimer = 0x40;
 
-                if (Enabled)
+                if ((value & 0x80) > 0 && DacEnabled)
                 {
+                    active = true;
                     periodTimer = Period;
                     currentVolume = InitialVolume;
                 }
@@ -63,7 +72,7 @@ partial class Apu
             {
                 if (!Enabled) return 0;
 
-                var ret = (WaveDuty[WaveDutyPattern, waveDutyPosition] ? 1 : 0) * currentVolume;
+                var ret = WaveDuty[WaveDutyPattern, waveDutyPosition] ? currentVolume : 0;
                 return ret / 7.5f - 1;
             }
         }
@@ -80,17 +89,23 @@ partial class Apu
         {
             if (!LengthEnabled || lengthTimer == 0) return;
 
-            trigger = --lengthTimer == 0;
+            if (--lengthTimer == 0) active = false;
         }
 
         public void Envelope()
         {
             if (Period == 0 || --periodTimer > 0) return;
 
+            periodTimer = Period;
             if (currentVolume < 0xf && Upwards)
                 currentVolume++;
             else if (currentVolume > 0x0 && !Upwards)
                 currentVolume--;
+        }
+
+        public void ResetWavePos()
+        {
+            waveDutyPosition = 0;
         }
 
         static readonly bool[,] WaveDuty = {

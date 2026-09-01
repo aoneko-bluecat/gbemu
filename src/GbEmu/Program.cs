@@ -70,7 +70,7 @@ static class Program
                     var render = gameboy.EmulateCycle();
                     if (render) lcd.Draw(gameboy.PixelBuffer);
 
-                    accAudio += SamplingRate;
+                    accAudio += SamplingRate * Gameboy.MCycleClock;
 
                     while (accAudio >= Gameboy.CpuClockHz)
                     {

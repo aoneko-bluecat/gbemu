@@ -3,7 +3,7 @@ partial class Apu
     class Channel4
     {
         byte lengthTimer;
-        bool trigger;
+        bool active;
 
         byte periodTimer;
         byte currentVolume;
@@ -14,12 +14,13 @@ partial class Apu
         byte InitialVolume => (byte)((Nr42 & 0xf0) >> 4);
         bool Upwards => (Nr42 & 0x08) > 0;
         byte Period => (byte)(Nr42 & 0x07);
-        bool DacEnabled => (Nr42 & 0x1f) > 0;
+        bool DacEnabled => (Nr42 & 0xf8) > 0;
         int ShiftAmount => (byte)((Nr43 & 0xf0) >> 4);
         bool WidthMode => (Nr43 & 0x08) > 0;
         ushort DivisorCode => (byte)(Nr43 & 0x07);
         bool LengthEnabled => (Nr44 & 0x40) > 0;
-        bool Enabled => trigger && DacEnabled;
+
+        public bool Enabled => active && DacEnabled;
 
         public byte Nr41
         {
@@ -27,7 +28,13 @@ partial class Apu
             set => lengthTimer = (byte)(0x40 - (value & 0x3f));
         }
 
-        public byte Nr42 { get; set; }
+        public byte Nr42 { get;
+            set
+            {
+                field = value;
+                if (!DacEnabled) active = false;
+            }
+        }
 
         public byte Nr43 { get; set; }
 
@@ -37,12 +44,12 @@ partial class Apu
             set
             {
                 field = (byte)(value & 0x40);
-                trigger = (value & 0x80) > 0;
 
-                if (lengthTimer == 0) lengthTimer = 0x80;
+                if (lengthTimer == 0) lengthTimer = 0x40;
 
-                if (trigger)
+                if ((value & 0x80) > 0)
                 {
+                    active = DacEnabled;
                     lfsr = 0x7fff;
                     periodTimer = Period;
                     currentVolume = InitialVolume;
@@ -70,20 +77,21 @@ partial class Apu
             var xor = (lfsr & 0x1) ^ ((lfsr & 0x2) >> 1);
             lfsr = (ushort)(xor << 14 | lfsr >> 1);
             if (WidthMode)
-                lfsr = (ushort)((lfsr & 0xbf) | xor << 6);
+                lfsr = (ushort)((lfsr & 0x7fbf) | xor << 6);
         }
 
         public void Length()
         {
             if (!LengthEnabled || lengthTimer == 0) return;
 
-            trigger = --lengthTimer == 0;
+            if (--lengthTimer == 0) active = false;
         }
 
         public void Envelope()
         {
             if (Period == 0 || --periodTimer > 0) return;
 
+            periodTimer = Period;
             if (currentVolume < 0xf && Upwards)
                 currentVolume++;
             else if (currentVolume > 0x0 && !Upwards)

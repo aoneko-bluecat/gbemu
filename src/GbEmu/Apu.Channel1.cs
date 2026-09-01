@@ -4,7 +4,7 @@ partial class Apu
     {
         byte lengthTimer;
         ushort frequency;
-        bool trigger;
+        bool active;
 
         byte periodTimer;
         byte currentVolume;
@@ -19,12 +19,13 @@ partial class Apu
         bool Decrementing => (Nr10 & 0x08) > 0;
         byte SweepShift => (byte)(Nr10 & 0x07);
         byte WaveDutyPattern => (byte)((Nr11 & 0xc0) >> 6);
-        byte InitialVolume => (byte)((Nr11 & 0xf0) >> 4);
+        byte InitialVolume => (byte)((Nr12 & 0xf0) >> 4);
         bool Upwards => (Nr12 & 0x08) > 0;
         byte Period => (byte)(Nr12 & 0x07);
-        bool DacEnabled => (Nr12 & 0x1f) > 0;
+        bool DacEnabled => (Nr12 & 0xf8) > 0;
         bool LengthEnabled => (Nr14 & 0x40) > 0;
-        bool Enabled => trigger && DacEnabled;
+
+        public bool Enabled => active && DacEnabled;
 
         public byte Nr10
         {
@@ -42,7 +43,15 @@ partial class Apu
             }
         }
 
-        public byte Nr12 { get; set; }
+        public byte Nr12
+        {
+            get;
+            set
+            {
+                field = value;
+                if (!DacEnabled) active = false;
+            }
+        }
 
         public byte Nr13
         {
@@ -57,12 +66,12 @@ partial class Apu
             {
                 field = (byte)(value & 0x40);
                 frequency = (ushort)((value & 0x07) << 8 | (frequency & 0x00ff));
-                trigger = (value & 0x80) > 0;
 
-                if (lengthTimer == 0) lengthTimer = 0x80;
+                if (lengthTimer == 0) lengthTimer = 0x40;
 
-                if (Enabled)
+                if ((value & 0x80) > 0 && DacEnabled)
                 {
+                    active = true;
                     periodTimer = Period;
                     currentVolume = InitialVolume;
                     shadowFrequency = frequency;
@@ -78,7 +87,7 @@ partial class Apu
             {
                 if (!Enabled) return 0;
 
-                var ret = (WaveDuty[WaveDutyPattern, waveDutyPosition] ? 1 : 0) * currentVolume;
+                var ret = WaveDuty[WaveDutyPattern, waveDutyPosition] ? currentVolume : 0;
                 return ret / 7.5f - 1;
             }
         }
@@ -95,13 +104,14 @@ partial class Apu
         {
             if (!LengthEnabled || lengthTimer == 0) return;
 
-            trigger = --lengthTimer == 0;
+            if (--lengthTimer == 0) active = false;
         }
 
         public void Envelope()
         {
             if (Period == 0 || --periodTimer > 0) return;
 
+            periodTimer = Period;
             if (currentVolume < 0xf && Upwards)
                 currentVolume++;
             else if (currentVolume > 0x0 && !Upwards)
@@ -111,6 +121,10 @@ partial class Apu
         public void Sweep()
         {
             if (--sweepTimer > 0) return;
+
+            sweepTimer = SweepPeriod;
+
+            if (!sweepEnabled) return;
 
             if (Decrementing)
             {
@@ -122,8 +136,13 @@ partial class Apu
                 var result = shadowFrequency + (shadowFrequency >> SweepShift);
                 frequency = (ushort)(result <= 0x7ff ? result : 0x7ff);
             }
+            shadowFrequency = frequency;
         }
 
+        public void ResetWavePos()
+        {
+            waveDutyPosition = 0;
+        }
 
         static readonly bool[,] WaveDuty = {
             {false, false, false, false, false, false, false, true},
