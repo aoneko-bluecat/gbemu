@@ -3,6 +3,8 @@ using SDL3;
 
 static class Program
 {
+    const int SamplingRate = 48000;
+
     static int Main(string[] args)
     {
         if (args.Length != 2)
@@ -27,20 +29,25 @@ static class Program
         var cartridge = new Cartridge(cartridgeRomBin);
         var gameboy = new Gameboy(bootRom, cartridge);
 
-        if (!SDL.Init(SDL.InitFlags.Video))
+        var audioBuffer = new float[1024];
+
+        if (!SDL.Init(SDL.InitFlags.Video | SDL.InitFlags.Audio))
             throw new InvalidOperationException(SDL.GetError());
 
         try
         {
             using var lcd = new Lcd(4);
+            using var audio = new Audio(SamplingRate);
 
             var previous = Stopwatch.GetTimestamp();
             var accMCycles = 0d;
+            var accAudio = 0L;
+            var audioBufferIndex = 0;
             while (true)
             {
                 while (SDL.PollEvent(out var e))
                 {
-                    var eventType = (SDL.EventType)e.Type ;
+                    var eventType = (SDL.EventType)e.Type;
                     if (eventType is SDL.EventType.Quit) return 0;
                     if (eventType is SDL.EventType.KeyDown or SDL.EventType.KeyUp)
                     {
@@ -62,6 +69,22 @@ static class Program
                 {
                     var render = gameboy.EmulateCycle();
                     if (render) lcd.Draw(gameboy.PixelBuffer);
+
+                    accAudio += SamplingRate;
+
+                    while (accAudio >= Gameboy.CpuClockHz)
+                    {
+                        accAudio -= Gameboy.CpuClockHz;
+
+                        audioBuffer[audioBufferIndex++] = gameboy.LeftOutput;
+                        audioBuffer[audioBufferIndex++] = gameboy.RightOutput;
+
+                        if (audioBufferIndex == audioBuffer.Length)
+                        {
+                            audio.Submit(audioBuffer);
+                            audioBufferIndex = 0;
+                        }
+                    }
                 }
 
                 Thread.Sleep(1);
