@@ -6,7 +6,10 @@ partial class Cartridge
     readonly string gameTitle;
     readonly string gameMaker;
 
-    public Cartridge(byte[] rom)
+    public bool HasBattery => memory.HasBattery;
+    public ReadOnlySpan<byte> Ram => memory.Ram;
+
+    public Cartridge(byte[] rom, byte[]? ram)
     {
         ArgumentNullException.ThrowIfNull(rom);
 
@@ -44,14 +47,21 @@ partial class Cartridge
                     $"header declares unknown ram size code: 0x{rom[0x149]}"),
         };
 
+        if (ram != null && ram.Length != ramSize)
+        {
+            throw new ArgumentException(
+                    $"header declares that ram size is {ramSize} bytes, " +
+                    $"but the ram contains {ram.Length} bytes.", nameof(ram));
+        }
+
         memory = rom[0x147] switch
         {
-            0x00 => new NoMbc(rom, 0, false),
-            0x01 => new Mbc1(rom, 0, false),
-            0x02 => new Mbc1(rom, ramSize, false),
-            0x03 => new Mbc1(rom, ramSize, true),
-            0x08 => new NoMbc(rom, ramSize, false),
-            0x09 => new NoMbc(rom, ramSize, true),
+            0x00 => new NoMbc(rom, ram, 0, false),
+            0x01 => new Mbc1(rom, ram, 0, false),
+            0x02 => new Mbc1(rom, ram, ramSize, false),
+            0x03 => new Mbc1(rom, ram, ramSize, true),
+            0x08 => new NoMbc(rom, ram, ramSize, false),
+            0x09 => new NoMbc(rom, ram, ramSize, true),
             _ => throw new NotSupportedException(
                     $"header declares unknown cartridge type: 0x{rom[0x147]}"),
         };

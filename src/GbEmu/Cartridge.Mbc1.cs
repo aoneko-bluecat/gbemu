@@ -11,10 +11,13 @@ partial class Cartridge
         byte highBank = 0b00;
         bool bankMode = false;
 
-        public Mbc1(byte[] rom, int ramSize, bool hasBattery)
+        public bool HasBattery => hasBattery;
+        public ReadOnlySpan<byte> Ram => ram;
+
+        public Mbc1(byte[] rom, byte[]? ram, int ramSize, bool hasBattery)
         {
             this.rom = rom;
-            ram = ramSize > 0 ? new byte[ramSize] : Array.Empty<byte>();
+            this.ram = ram ?? (ramSize > 0 ? new byte[ramSize] : Array.Empty<byte>());
             this.hasBattery = hasBattery;
         }
 

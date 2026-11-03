@@ -13,20 +13,37 @@ static class Program
             return 1;
         }
 
+        if (!File.Exists(args[0]))
+        {
+            Console.Error.WriteLine($"Boot rom file not found: {args[0]}");
+            return 1;
+        }
+        if (!File.Exists(args[1]))
+        {
+            Console.Error.WriteLine($"Cartridge rom file not found: {args[1]}");
+            return 1;
+        }
+
+        var savFilePath = Path.ChangeExtension(Path.GetFullPath(args[1]), "sav");
+
         byte[] bootRomBin, cartridgeRomBin;
+        byte[]? cartridgeRamBin = null;
         try
         {
             bootRomBin = File.ReadAllBytes(args[0]);
             cartridgeRomBin = File.ReadAllBytes(args[1]);
+
+            if (File.Exists(savFilePath))
+                cartridgeRamBin = File.ReadAllBytes(savFilePath);
         }
         catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
         {
-            Console.Error.WriteLine($"Failed to read boot rom: {e.Message}");
+            Console.Error.WriteLine($"Failed to read files: {e.Message}");
             return 1;
         }
 
         var bootRom = new BootRom(bootRomBin);
-        var cartridge = new Cartridge(cartridgeRomBin);
+        var cartridge = new Cartridge(cartridgeRomBin, cartridgeRamBin);
         var gameboy = new Gameboy(bootRom, cartridge);
 
         var audioBuffer = new float[1024];
@@ -93,6 +110,20 @@ static class Program
         finally
         {
             SDL.Quit();
+
+            if (cartridge.HasBattery)
+            {
+                try
+                {
+                    var tmpPath = savFilePath + ".tmp";
+                    File.WriteAllBytes(tmpPath, cartridge.Ram);
+                    File.Move(tmpPath, savFilePath, true);
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    Console.Error.WriteLine($"Failed to write .sav file: {e.Message}");
+                }
+            }
         }
     }
 }

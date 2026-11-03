@@ -6,10 +6,13 @@ partial class Cartridge
         readonly byte[] ram;
         readonly bool hasBattery;
 
-        public NoMbc(byte[] rom, int ramSize, bool hasBattery)
+        public bool HasBattery => hasBattery;
+        public ReadOnlySpan<byte> Ram => ram;
+
+        public NoMbc(byte[] rom, byte[]? ram, int ramSize, bool hasBattery)
         {
             this.rom = rom;
-            ram = ramSize > 0 ? new byte[ramSize] : Array.Empty<byte>();
+            this.ram = ram ?? (ramSize > 0 ? new byte[ramSize] : Array.Empty<byte>());
             this.hasBattery = hasBattery;
         }
 
