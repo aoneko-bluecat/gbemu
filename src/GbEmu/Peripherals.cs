@@ -37,7 +37,7 @@ class Peripherals
     {
         if (!OamDma) return;
         var value = Read((ushort)(oamDmaSrc + oamDmaCycle));
-        ppu.WriteOam(oamDmaCycle++, value);
+        ppu.DmaOam(oamDmaCycle++, value);
     }
 
     public byte Read(ushort addr)

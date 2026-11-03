@@ -8,6 +8,8 @@ partial class Ppu
         if (mode != Mode.OamScan && mode != Mode.Drawing) oam.Write(addr, value);
     }
 
+    public void DmaOam(ushort addr, byte value) => oam.Write(addr, value);
+
     class Oam
     {
         byte[] ram = new byte[0xa0];
